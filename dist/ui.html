@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>FigmaPromptor</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      margin: 0;
+      padding: 16px;
+      background: #ffffff;
+      color: #000000;
+      font-size: 12px;
+    }
+    .container {
+      max-width: 100%;
+    }
+    .header {
+      margin-bottom: 16px;
+      border-bottom: 1px solid #e5e5e5;
+      padding-bottom: 12px;
+    }
+    .config-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .btn {
+      padding: 12px 16px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      margin-bottom: 8px;
+      width: 100%;
+    }
+    .btn-primary {
+      background: #18a0fb;
+      color: white;
+    }
+    .btn-secondary {
+      background: #ffffff;
+      color: #333333;
+      border: 1px solid #e5e5e5;
+    }
+    select {
+      background: #ffffff;
+      border: 1px solid #e5e5e5;
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 11px;
+      min-width: 120px;
+    }
+    textarea {
+      width: 100%;
+      border: 1px solid #e5e5e5;
+      border-radius: 4px;
+      padding: 12px;
+      font-family: monospace;
+      font-size: 11px;
+      resize: vertical;
+      background: #fafafa;
+    }
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 16px 0 8px 0;
+    }
+    .icon-btn {
+      background: none;
+      border: 1px solid #e5e5e5;
+      border-radius: 4px;
+      padding: 4px 6px;
+      cursor: pointer;
+      margin-left: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div id="root">
+    <div class="container">
+      <div class="header">
+        <h1 style="margin: 0; font-size: 16px; font-weight: 600;">FigmaPromptor</h1>
+      </div>
+      
+      <div class="config-row">
+        <label>Language:</label>
+        <select id="language">
+          <option value="en">English</option>
+          <option value="zh">中文</option>
+        </select>
+      </div>
+      
+      <div class="config-row">
+        <label>Output Format:</label>
+        <select id="outputFormat">
+          <option value="natural">Natural Language</option>
+          <option value="json">JSON</option>
+          <option value="markdown">Markdown</option>
+        </select>
+      </div>
+      
+      <div class="config-row">
+        <label>
+          <input type="checkbox" id="devMode"> Developer Mode
+        </label>
+      </div>
+      
+      <div id="codeStyleRow" class="config-row" style="display: none;">
+        <label>Code Style:</label>
+        <select id="codeStyle">
+          <option value="react">React + JSX</option>
+          <option value="vue">Vue</option>
+          <option value="html">HTML</option>
+        </select>
+      </div>
+      
+      <button class="btn btn-primary" onclick="generatePrompt('selection')">
+        Generate from Selection
+      </button>
+      
+      <button class="btn btn-secondary" onclick="generatePrompt('page')">
+        Generate from Page
+      </button>
+      
+      <div id="loading" style="display: none; text-align: center; padding: 16px; color: #1976d2;">
+        Generating...
+      </div>
+      
+      <div id="error" style="display: none; padding: 8px 12px; background: #ffebee; color: #c62828; border-radius: 4px; margin: 16px 0;"></div>
+      
+      <div id="result" style="display: none;">
+        <div class="result-header">
+          <span id="elementCount"></span>
+          <div>
+            <button class="icon-btn" onclick="copyResult()" title="Copy">📋</button>
+            <button class="icon-btn" onclick="exportResult()" title="Export">💾</button>
+          </div>
+        </div>
+        <textarea id="resultText" rows="15" readonly></textarea>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    console.log('FigmaPromptor UI loaded');
+    
+    let currentPrompt = null;
+    
+    // Configuration management
+    const config = {
+      language: 'en',
+      outputFormat: 'natural',
+      devMode: false,
+      codeStyle: 'react',
+      includeChildren: true
+    };
+    
+    // Event listeners
+    document.getElementById('language').addEventListener('change', updateConfig);
+    document.getElementById('outputFormat').addEventListener('change', updateConfig);
+    document.getElementById('devMode').addEventListener('change', toggleDevMode);
+    document.getElementById('codeStyle').addEventListener('change', updateConfig);
+    
+    function updateConfig() {
+      config.language = document.getElementById('language').value;
+      config.outputFormat = document.getElementById('outputFormat').value;
+      config.devMode = document.getElementById('devMode').checked;
+      config.codeStyle = document.getElementById('codeStyle').value;
+      
+      // Send config update to plugin
+      parent.postMessage({
+        pluginMessage: {
+          type: 'config-update',
+          config: config
+        }
+      }, '*');
+    }
+    
+    function toggleDevMode() {
+      updateConfig();
+      const codeStyleRow = document.getElementById('codeStyleRow');
+      codeStyleRow.style.display = config.devMode ? 'flex' : 'none';
+    }
+    
+    function generatePrompt(scope) {
+      console.log('Generating AI prompt for:', scope);
+      
+      document.getElementById('loading').style.display = 'block';
+      document.getElementById('error').style.display = 'none';
+      document.getElementById('result').style.display = 'none';
+      
+      parent.postMessage({
+        pluginMessage: {
+          type: 'generate-ai-prompt',
+          scope: scope
+        }
+      }, '*');
+    }
+    
+    function copyResult() {
+      const text = document.getElementById('resultText').value;
+      navigator.clipboard.writeText(text).then(() => {
+        console.log('Copied to clipboard');
+      }).catch(err => {
+        console.error('Copy failed:', err);
+      });
+    }
+    
+    function exportResult() {
+      const text = document.getElementById('resultText').value;
+      const extension = config.outputFormat === 'json' ? '.json' : 
+                      config.outputFormat === 'markdown' ? '.md' : '.txt';
+      
+      const blob = new Blob([text], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'figma-prompt' + extension;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+    
+    // Message handling from plugin
+    window.onmessage = (event) => {
+      const msg = event.data.pluginMessage;
+      console.log('Received message:', msg);
+      
+      switch (msg.type) {
+        case 'ai-prompt-generated':
+          currentPrompt = msg.prompt;
+          displayResult(msg.prompt, msg.nodeCount);
+          break;
+        case 'error':
+          showError(msg.message);
+          break;
+        case 'config-response':
+          loadConfig(msg.config);
+          break;
+      }
+    };
+    
+    function displayResult(prompt, nodeCount) {
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('result').style.display = 'block';
+      
+      let text = '';
+      switch (config.outputFormat) {
+        case 'natural':
+          text = prompt.natural;
+          break;
+        case 'json':
+          text = JSON.stringify(prompt.json, null, 2);
+          break;
+        case 'markdown':
+          text = prompt.markdown;
+          break;
+      }
+      
+      // In dev mode, show the technical prompt instead of code
+      if (config.devMode && prompt.devPrompt) {
+        text += '\n\n--- Developer Prompt ---\n' + prompt.devPrompt;
+      }
+      
+      document.getElementById('resultText').value = text;
+      document.getElementById('elementCount').textContent = nodeCount + ' elements processed by AI';
+    }
+    
+    function showError(message) {
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('error').style.display = 'block';
+      document.getElementById('error').textContent = message;
+    }
+    
+    function loadConfig(newConfig) {
+      Object.assign(config, newConfig);
+      document.getElementById('language').value = config.language;
+      document.getElementById('outputFormat').value = config.outputFormat;
+      document.getElementById('devMode').checked = config.devMode;
+      document.getElementById('codeStyle').value = config.codeStyle;
+      toggleDevMode();
+    }
+    
+    // Request initial config
+    parent.postMessage({
+      pluginMessage: { type: 'get-config' }
+    }, '*');
+    
+    console.log('FigmaPromptor UI ready');
+  </script>
+</body>
+</html>

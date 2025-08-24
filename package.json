@@ -1,0 +1,29 @@
+{
+  "name": "figma-promptor",
+  "version": "1.0.0",
+  "description": "Figma plugin to generate AI prompts from design elements",
+  "main": "code.js",
+  "scripts": {
+    "build": "npm run build:ui && npm run build:main",
+    "build:main": "esbuild src/code.ts --bundle --outfile=dist/code.js --target=es6",
+    "build:ui": "npm run build:ui:main && npm run build:ui:types",
+    "build:ui:main": "esbuild src/ui-vanilla.js --bundle --outfile=dist/ui.js --target=es6",
+    "build:ui:types": "echo 'Skipping TS check for now'",
+    "watch": "concurrently \"npm:watch:*\"",
+    "watch:main": "esbuild src/code.ts --bundle --outfile=dist/code.js --target=es6 --watch",
+    "watch:ui": "esbuild src/ui.tsx --bundle --outfile=dist/ui.js --target=es6 --jsx=automatic --watch",
+    "dev": "npm run watch"
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "^1.90.0",
+    "@types/react": "^18.2.45",
+    "@types/react-dom": "^18.2.18",
+    "concurrently": "^8.2.2",
+    "esbuild": "^0.19.10",
+    "typescript": "^5.3.3"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  }
+}

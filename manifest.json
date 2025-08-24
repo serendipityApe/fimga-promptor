@@ -1,0 +1,16 @@
+{
+  "name": "FigmaPromptor",
+  "id": "1234567890123456789",
+  "api": "1.0.0",
+  "main": "dist/code.js",
+  "ui": "dist/ui.html",
+  "capabilities": [],
+  "enableProposedApi": false,
+  "editorType": ["figma"],
+  "networkAccess": {
+    "allowedDomains": ["https://*.vercel.app", "https://*.herokuapp.com", "https://*.railway.app"],
+    "devAllowedDomains": ["*"],
+    "reasoning": "This plugin requires network access to communicate with the FigmaPromptor backend API for AI-powered prompt generation using Google Gemini. The backend processes Figma design data and returns intelligent prompts for AI tools."
+  },
+  "permissions": []
+}
